@@ -40,12 +40,16 @@ My strength is diving into data. My hockey teammates would say I'm an amazing de
 
 Dutch (native), English (fluent) and Spanish (beginner).
 
-## Hockey
+## Hobbies
+
+Outside work my hobbies are field hockey and chess.
+
+### Hockey
 
 Outside work I play field hockey. I play centre back and I am vice-captain of a top-48 team in the Netherlands, home to the strongest hockey league in the world. I have played at this level for over 12 years. We train three times a week and play a game on Sunday, and all of it is mandatory. Each week we analyse video of our own play, what went well and what to improve, and separately the system our next opponent uses.
 
 My hockey highlight is the 2023-2024 season, when we became champions and promoted to the top 24. In the 2025-2026 season we reached the promotion playoffs but didn't go up. Hockey is where I practise working in a team, handling setbacks, giving and taking feedback, and finding flaws in the way we play.
 
-## Chess
+### Chess
 
-I also play chess. I reached a peak blitz rating of 1800 on chess.com, self-taught.
+I play chess. I reached a peak blitz rating of 1800 on chess.com, self-taught.
