@@ -1,34 +1,18 @@
 from collections import defaultdict
-from pathlib import Path
 import logging
-import sys
 
 import numpy as np
 import pandas as pd
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 
-from embedding import embed, embed_documents
+from embedding import embed_documents
+from config import DOCS, LOGS, INDEX, INDEX_FILE, EMBED_MODEL
+from util import set_logging
 
 START_TIME = pd.Timestamp.now()
-PATH = Path(__file__).resolve().parent
-DOCS = PATH / 'docs'
-LOGS = PATH / 'logs'
-LOGS.mkdir(exist_ok=True)
+
 LOG_FILE = LOGS / f"indexing_{START_TIME.strftime('%Y-%m-%d__%H%M%S')}.log"
 logger = logging.getLogger('indexing')
-
-
-def set_logging():
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s\t\t%(levelname)s %(name)s: %(message)s',
-        datefmt="%Y-%m-%d %H:%M:%S",
-        handlers=[
-            logging.FileHandler(LOG_FILE, mode='w', encoding='utf-8'),
-            logging.StreamHandler(sys.stdout),
-        ],
-        force=True,
-    )
 
 
 def read_file(name: str, encoding: str = 'UTF-8') -> tuple[dict[str, str], str]:
@@ -148,16 +132,33 @@ def apply_embeddings(df: pd.DataFrame):
     df['embedding'] = list(embed_documents(df['embed_text'].tolist()))
     embed_shape = np.vstack(df['embedding']).shape
 
-    if not embed_shape[0] == len(df):
-        logger.error(errmsg:=f'Shape of embedding is {embed_shape}, expected {len(df)} rows.')
-        raise ValueError(errmsg)
-
     logger.info(f'Embedded all texts, embed shape {embed_shape}')
     return df
 
+
+def save_index(df: pd.DataFrame) -> None:
+    df.attrs['embed_model'] = EMBED_MODEL
+
+    INDEX.mkdir(exist_ok=True)
+
+    tmp_file = INDEX / 'tmp.parquet'
+    df.to_parquet(tmp_file, index=False)
+    df_tmp = pd.read_parquet(tmp_file)
+    if df_tmp.shape != df.shape:
+        logger.error(errmsg:=f'Saving the index ran into an unknown error. The saved file had shape {df_tmp.shape} instead of {df.shape}')
+        raise ValueError(errmsg)
+
+    tmp_file.replace(INDEX_FILE)
+    logger.info(f'Saved new chunk for df with shape {df.shape} as {INDEX_FILE}')
+
+
 if __name__ == '__main__':
-    set_logging()
+    set_logging(LOG_FILE)
     df = chunkify_all_docs()
     df = apply_embeddings(df)
+    save_index(df)
+
+
+
 
 
