@@ -30,6 +30,8 @@ The Realstats pipelines run on a platform server that needs a package you can't 
 
 At Realstats I rebuilt the rent price model, called the ERV (estimated rental value): a LightGBM machine learning model that predicts the market rent of a Dutch home. I started by studying LightGBM: how it works, what it does well, where it fails and what good practice looks like. Three things improved the model, in order of impact: feature engineering, hyperparameter tuning and data quality.
 
+Keywords: machine learning, LightGBM, predictive modelling, gradient boosting.
+
 ### Feature engineering and tuning for the Realstats rent model
 
 For the Realstats rent model (ERV), I used living area as a numeric feature instead of in buckets, so the model can tell a 31 m² home from a 39 m² one. I built features that give the model one strong split, which gradient boosting handles best. The feature `outside_space` is true when a home has a garden or a balcony. The feature `apartment_with_balcony` came from a hunch that a balcony matters more for an apartment than for a house. LightGBM can find that interaction on its own, but only when the split on balcony or on apartment is strong enough to be chosen first.
@@ -64,6 +66,8 @@ At Realstats I built the sale price model, an AVM (automated valuation model) th
 
 From September 2026 I supervised an intern who worked on the sale model's accuracy and data retrieval. Under my supervision she brought the median error to 5.4% and the MAPE to 7.00%, measured on a later month than my figures. Both the rent model and the sale model ran in the Realstats web app.
 
+Keywords: machine learning, LightGBM, predictive modelling, gradient boosting.
+
 ## Daily listing pipeline at Realstats
 
 Realstats received rental and sale listings every day from its main data supplier, a large Dutch rental platform. The daily ETL pipeline ran in five steps:
@@ -95,6 +99,8 @@ Realstats clients saw only part of a listing's pictures and asked to always see 
 The classifier sorts listing photos into seven classes: exterior_other, exterior_house_garden, exterior_balcony, interior_bathroom, interior_other, other_map and other_garbage. Floor plans were the priority, and floor plan detection is the only output that ran in production. The other classes reach decent accuracy, but I didn't optimise them.
 
 The model ran daily in production, finding floor plans and uploading them to the platform's image storage. In October 2026 it processed images for more than 40,000 listings and found at least one floor plan in 28,000 of them: 112,000 floor plans that would otherwise not show up in the data.
+
+Keywords: machine learning, deep learning, computer vision, image classification, PyTorch, transfer learning.
 
 ## Description parser at Realstats
 
