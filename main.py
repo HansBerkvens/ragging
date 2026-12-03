@@ -40,8 +40,8 @@ def retrieve_context(question: str, k=3):
 
 def full_rag(question: str):
     context = retrieve_context(question)
-    prompt = f"""Answer the question using ONLY the context below."
-"If the answer isn't in the context, say "I don't know.
+    prompt = f"""Answer the question using ONLY the context below.
+If the answer isn't in the context, say "I don't know".
 
 Context:
 {"\n\n".join(context)}
