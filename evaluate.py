@@ -2,15 +2,16 @@ import pandas as pd
 import numpy as np
 import logging
 
-from chatbot import df as df_index, retrieve, matrix
-from config import EVAL
+from retrieval import VectorStore
+from config import EVAL, LOGS
 from embedding import embed_query
 from util import coerce_list, set_logging
 
 QUESTIONS_FILE = EVAL / 'questions.csv'
 K_VALUES = [1, 3, 5]
-CHUNK_ID_MAPPER = dict(zip(df_index.index, df_index['chunk_id']))
-CHUNK_ID_MAPPER_INV = dict(zip(df_index['chunk_id'], df_index.index))
+
+CHUNK_ID_MAPPER = dict(zip(vector_store.df.index, vector_store.df['chunk_id']))
+CHUNK_ID_MAPPER_INV = dict(zip(vector_store.df['chunk_id'], vector_store.df.index))
 
 logger = logging.getLogger('evaluate')
 
@@ -38,11 +39,11 @@ def load_questions(path = QUESTIONS_FILE) -> tuple[pd.DataFrame, pd.DataFrame]:
     return df_q, df_e
 
 
-def validate_chunk_ids(df_questions: pd.DataFrame):
+def validate_chunk_ids(df_questions: pd.DataFrame, vector_store: VectorStore):
     """
     Check if the chunks that are expected to appear in the context are known in the index table
     """
-    known_chunks = set(df_index['chunk_id'])
+    known_chunks = set(vector_store.df['chunk_id'])
     expected_chunks = []
     for chunks in df_questions['expected_chunk_ids']:
         expected_chunks += (list(chunks))
@@ -54,7 +55,7 @@ def validate_chunk_ids(df_questions: pd.DataFrame):
         raise ValueError(errmsg)
 
 
-def rank_all_chunks(df_questions: pd.DataFrame) -> pd.DataFrame:
+def rank_all_chunks(df_questions: pd.DataFrame, vector_store: VectorStore) -> pd.DataFrame:
     """
     Takes the questions in ``df_questions`` and ranks all chunks.
     Returns a DataFrame with an exploded questions x chunks df with columns:
@@ -62,7 +63,7 @@ def rank_all_chunks(df_questions: pd.DataFrame) -> pd.DataFrame:
     """
     tmp = []
     for q in df_questions['question']:
-        df_tmp = retrieve(q, len(df_index))
+        df_tmp = vector_store.retrieve(q, None)
         df_tmp['question'] = q
         tmp.append(df_tmp)
     df_ranks: pd.DataFrame = pd.concat(tmp, ignore_index=True)
@@ -88,10 +89,11 @@ def score_retrieval(df_expected: pd.DataFrame, df_ranks: pd.DataFrame) -> pd.Dat
 if __name__ == '__main__':
     set_logging('evalutate', console=False)
     # ensure chunk ids are valid
+    vector_store = VectorStore.from_file()
 
     df_questions, df_expected = load_questions()
-    validate_chunk_ids(df_questions)
-    df_ranks = rank_all_chunks(df_questions)
+    validate_chunk_ids(df_questions, vector_store)
+    df_ranks = rank_all_chunks(df_questions, vector_store)
     # score_questions()
 
 
