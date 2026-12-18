@@ -8,6 +8,9 @@ from config import LOGS
 
 
 def coerce_list(x):
+    if isinstance(x, list) and len(x) == 1 and x[0] == '':
+        return []
+
     if isinstance(x, (str, int, float, list)) and (not x):
         return []
 
@@ -17,7 +20,7 @@ def coerce_list(x):
     if isinstance(x, np.ndarray):
         return list(x)
 
-    print('coerce list not applied for ', type(x))
+    print('coerce list not applied for ', type(x), 'with value', x)
     return list(x)
 
 
