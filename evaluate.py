@@ -87,7 +87,7 @@ def score_retrieval(df_expected: pd.DataFrame, df_ranks: pd.DataFrame) -> pd.Dat
 
 
 if __name__ == '__main__':
-    set_logging('evalutate', console=False)
+    set_logging('evaluate', console=False)
     # ensure chunk ids are valid
     vector_store = VectorStore.from_file()
 

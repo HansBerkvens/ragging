@@ -11,7 +11,7 @@ from util import set_logging
 
 START_TIME = pd.Timestamp.now()
 
-LOG_FILE = LOGS / f"indexing_{START_TIME.strftime('%Y-%m-%d__%H%M%S')}.log"
+MODULE = 'indexing'
 logger = logging.getLogger('indexing')
 
 
@@ -153,7 +153,7 @@ def save_index(df: pd.DataFrame) -> None:
 
 
 if __name__ == '__main__':
-    set_logging(LOG_FILE)
+    set_logging(MODULE)
     df = chunkify_all_docs()
     df = apply_embeddings(df)
     save_index(df)

@@ -1,6 +1,7 @@
 import logging
 import sys
 
+import pandas as pd
 import numpy as np
 
 from config import LOGS
@@ -20,27 +21,18 @@ def coerce_list(x):
     return list(x)
 
 
-def set_logging(file_name, console: bool = True, level:int = logging.INFO):
+def set_logging(module_name, console: bool = True, level:int = logging.INFO):
+    file = LOGS / f"{module_name}_{pd.Timestamp.now().strftime('%Y-%m-%d__%H%M%S')}.log"
     LOGS.mkdir(exist_ok=True)
+    handlers = [logging.FileHandler(file, mode='w', encoding='utf-8')]
     if console:
-        logging.basicConfig(
-            level=level,
-            format='%(asctime)s\t\t%(levelname)s %(name)s: %(message)s',
-            datefmt="%Y-%m-%d %H:%M:%S",
-            handlers=[
-                logging.FileHandler(file_name, mode='w', encoding='utf-8'),
-                logging.StreamHandler(sys.stdout),
-            ],
-            force=True,
-        )
-    else:
-        logging.basicConfig(
-            level=logging.INFO,
-            format='%(asctime)s\t\t%(levelname)s %(name)s: %(message)s',
-            datefmt="%Y-%m-%d %H:%M:%S",
-            handlers=[
-                logging.FileHandler(file_name, mode='w', encoding='utf-8'),
-            ],
-            force=True,
-        )
+        handlers += [logging.StreamHandler(sys.stdout)]
+
+    logging.basicConfig(
+        level=level,
+        format='%(asctime)s\t\t%(levelname)s %(name)s: %(message)s',
+        datefmt="%Y-%m-%d %H:%M:%S",
+        handlers=handlers,
+        force=True,
+    )
 
