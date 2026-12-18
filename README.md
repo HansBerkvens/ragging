@@ -1,2 +1,70 @@
 # ragging
-Test setup for the rag repo.
+
+A chatbot that answers questions about my work experience with retrieval-augmented generation (RAG). It runs locally: Ollama serves `nomic-embed-text` for the embeddings and `qwen3:4b-instruct` for the answers. I built it to learn the steps of a RAG pipeline on a corpus of several files.
+
+## Pipeline
+
+1. - `indexing.py` reads every markdown file in `docs/`, one per place where I gained experience
+   - splits each file into chunks at its `#`, `##` and `###` headings
+   - gives each chunk its file's frontmatter and a `chunk_id`: the file name plus the heading path
+   - embeds the chunk ID and text of each chunk with `nomic-embed-text`
+   - saves the chunks and their vectors to `index/chunks.parquet`
+2. - `chatbot.py` loads the index and embeds the question
+   - takes the `K_PROMPT` chunks with the highest cosine similarity
+   - asks `qwen3:4b-instruct` to answer from those chunks
+3. - `evaluate.py` runs the labelled questions in `eval/questions.csv` through the retrieval step
+   - scores each question on hit@k, recall@k and the rank of the first expected chunk
+
+## Code structure
+
+Each file imports only from files on a lower level:
+
+| level | file | holds |
+|---|---|---|
+| 0 | `config.py` | paths from the repo root, the Ollama address, model names and prefixes, timeouts, batch size, `K_PROMPT` |
+| 1 | `util.py` | logging setup, list handling for parquet cells |
+| 1 | `embedding.py` | the Ollama calls: `embed_documents`, `embed_query`, `ask_llm` |
+| 2 | `retrieval.py` | `load_index` (the chunks and their vector matrix), `retrieve` |
+| 3 | `generation.py` | the prompt, `answer` |
+| 4 | `indexing.py`, `chatbot.py`, `evaluate.py` | the scripts you run |
+
+The scripts don't import from each other. `chatbot.py` and `evaluate.py` each load the index once with `load_index` and pass it to `retrieve` and `answer`, so `evaluate.py` can also score an index built with other settings.
+
+## Data
+
+`docs/` holds one markdown file per place of experience. Each file starts with frontmatter: `source` and `type` always, `organisation`, `role` and `period` where they apply. Each `##` or `###` section covers one topic and names its place, so a chunk makes sense on its own.
+
+```
+docs/*.md               the knowledge files
+index/chunks.parquet    one row per chunk: chunk_id, file, frontmatter, heading_path, text, embed_text, embedding
+eval/questions.csv      question, type, expected_chunk_ids (separated by |)
+logs/                   one log file per run
+```
+
+`index/` and `logs/` stay out of the repo (see `.gitignore`). `indexing.py` rebuilds the index. The parquet file stores the name of the embedding model in its metadata, and `load_index` refuses an index built with another model.
+
+## Setup
+
+Python 3.15, [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com):
+
+```
+uv sync
+ollama pull nomic-embed-text
+ollama pull qwen3:4b-instruct
+```
+
+## Running
+
+Paths start from the repo root, so the scripts run from any folder.
+
+```
+uv run indexing.py     # build index/chunks.parquet from docs/
+uv run chatbot.py      # answer the test questions in the main block
+uv run evaluate.py     # score retrieval on eval/questions.csv
+```
+
+## Limitations
+
+- Realstats holds 25 of the 47 chunks, so broad questions tend to retrieve Realstats chunks over the other files.
+- Every question gets `K_PROMPT` chunks, relevant or not. The prompt tells the model to say it doesn't know when the chunks don't answer the question.
+- `nomic-embed-text` is trained mostly on English, so Dutch questions retrieve worse against the English documents.
