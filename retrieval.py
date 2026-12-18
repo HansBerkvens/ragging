@@ -17,9 +17,13 @@ logger = logging.getLogger('retrieval')
 class VectorStore:
     df: pd.DataFrame
     matrix: np.ndarray = field(init=False, repr=False)
+    dict_row_chunkId: dict[int, str] = field(init=False, repr=False)
+    dict_row_chunkId_inv: dict[str, int] = field(init=False, repr=False)
 
     def __post_init__(self):
         self.matrix = np.vstack(self.df['embedding'])
+        self.dict_row_chunkId = dict(zip(self.df.index, self.df['chunk_id']))
+        self.dict_row_chunkId_inv = dict(zip(self.df['chunk_id'], self.df.index))
 
     def __repr__(self) -> str:
         return f'VectorStore object with chunks in a df of shape {self.df.shape}'

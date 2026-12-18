@@ -10,9 +10,6 @@ from util import coerce_list, set_logging
 QUESTIONS_FILE = EVAL / 'questions.csv'
 K_VALUES = [1, 3, 5]
 
-CHUNK_ID_MAPPER = dict(zip(vector_store.df.index, vector_store.df['chunk_id']))
-CHUNK_ID_MAPPER_INV = dict(zip(vector_store.df['chunk_id'], vector_store.df.index))
-
 logger = logging.getLogger('evaluate')
 
 
@@ -31,7 +28,6 @@ def load_questions(path = QUESTIONS_FILE) -> tuple[pd.DataFrame, pd.DataFrame]:
 
     df_q = pd.read_csv(path ,keep_default_na=False)
     df_q['expected_chunk_ids'] = (df_q['expected_chunk_ids'].str.split('|')).apply(coerce_list)
-    df_q['expected_chunk_id_nums'] = df_q['expected_chunk_ids'].apply(lambda ids: [CHUNK_ID_MAPPER_INV[_id] for _id in ids if _id])
 
     df_e: pd.DataFrame = df_q.loc[df_q['expected_chunk_ids'].apply(len) > 0]  # type: ignore
     df_e = df_e.rename(columns={'expected_chunk_ids': 'chunk_id'}).explode('chunk_id')[['question', 'chunk_id']]  # type: ignore
