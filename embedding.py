@@ -3,7 +3,7 @@ import requests
 
 import numpy as np
 
-from config import OLLAMA, EMBED_MODEL, CHAT_MODEL, EMBED_TIMEOUT, CHAT_TIMEOUT, BATCH_SIZE, N_EMBEDDING_COLUMNS, EMBED_DOCUMENTS_PREFIX, EMBED_QUERY_PREFIX
+from config import OLLAMA, EMBED_MODEL, CHAT_MODEL, EMBED_TIMEOUT, CHAT_TIMEOUT, BATCH_SIZE, N_EMBEDDING_COLUMNS, EMBED_DOCUMENTS_PREFIX, EMBED_QUERY_PREFIX, MODEL_TEMPERATURE
 
 logger = logging.getLogger('embeddings')
 
@@ -53,10 +53,15 @@ def ask_llm(prompt):
     Returns the answer by ollama.
     """
     logger.info(f'{prompt = }')
-    r = requests.post(f"{OLLAMA}/api/chat", json={
-        "model": CHAT_MODEL,
-        "stream": False,
-        "messages": [{"role": "user", "content": prompt}],
-    }, timeout=CHAT_TIMEOUT)
+    r = requests.post(
+        f"{OLLAMA}/api/chat",
+        json={
+            "model": CHAT_MODEL,
+            "stream": False,
+            "messages": [{"role": "user", "content": prompt}],
+            "options": {"temperature": MODEL_TEMPERATURE}
+        },
+        timeout=CHAT_TIMEOUT,
+    )
     r.raise_for_status()
     return r.json()["message"]["content"]
