@@ -1,6 +1,8 @@
 import logging
 import hashlib
 
+import pandas as pd
+
 from config import K_PROMPT
 from embedding import ask_llm
 from retrieval import VectorStore
@@ -27,10 +29,8 @@ Style
 PROMPT_HASH = hashlib.md5(SYSTEM_PROMPT.encode()).hexdigest()[:8]
 
 
-def answer(question: str, vector_store: VectorStore, k: int = K_PROMPT) -> str:
-    df_retrieved = vector_store.retrieve(question, k)
+def build_prompt(question: str, df_retrieved: pd.DataFrame) -> str:
     context = "\n\n".join((df_retrieved['chunk_id'] + '\n' + df_retrieved['text']).tolist())
-
     prompt = f"""{SYSTEM_PROMPT}
 
 Context:
@@ -39,6 +39,13 @@ Context:
 Question:
 {question}
 """
+    return  prompt
+
+
+def answer(question: str, vector_store: VectorStore, k: int = K_PROMPT) -> str:
+    df_retrieved = vector_store.retrieve(question, k)
+
+    prompt = build_prompt(question, df_retrieved)
 
     response = ask_llm(prompt)
     logger.info(f'Response:\n{response}')
