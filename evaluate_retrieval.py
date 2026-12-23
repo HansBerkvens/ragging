@@ -1,55 +1,18 @@
 import pandas as pd
 import numpy as np
 import logging
+import argparse
 
 from retrieval import VectorStore
-from config import EVAL, INDEX_FILE
+from config import EVAL, INDEX_FILE, QUESTIONS_FILE
 from embedding import EMBED_MODEL
+from questions import load_questions, validate_chunk_ids
 from util import coerce_list, set_logging
 
-QUESTIONS_FILE = EVAL / 'questions.csv'
 K_VALUES = [1, 3, 5]
 START_TIME = pd.Timestamp.now()
 
-logger = logging.getLogger('evaluate')
-
-
-def load_questions(path = QUESTIONS_FILE) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """
-
-    Args:
-        path: file path for the evaluation questions. Should read as csv and contain these columns:
-                ['question', 'type', 'expected_chunk_ids']
-
-    Returns:
-        df_q: pd.DataFrame as loaded from path. chunk_ids coerced to list by splitting on '|'
-        df_e: pd.DataFrame of df_q, exploded on expected_chunk_ids (renamed to chunk_id)
-
-    """
-
-    df_q = pd.read_csv(path ,keep_default_na=False)
-    df_q['expected_chunk_ids'] = (df_q['expected_chunk_ids'].str.split('|')).apply(coerce_list)
-
-    df_e: pd.DataFrame = df_q.loc[df_q['expected_chunk_ids'].apply(len) > 0]  # type: ignore
-    df_e = df_e.rename(columns={'expected_chunk_ids': 'chunk_id'}).explode('chunk_id')[['question', 'chunk_id']]  # type: ignore
-
-    return df_q, df_e
-
-
-def validate_chunk_ids(df_questions: pd.DataFrame, vector_store: VectorStore):
-    """
-    Check if the chunks that are expected to appear in the context are known in the index table
-    """
-    known_chunks = set(vector_store.df['chunk_id'])
-    expected_chunks = []
-    for chunks in df_questions['expected_chunk_ids']:
-        expected_chunks += (list(chunks))
-    expected_chunks = set(expected_chunks)
-    if '' in expected_chunks:
-        expected_chunks.remove('')
-    if expected_chunks - known_chunks:
-        logger.error(errmsg:=f'Some chunks are in the evaluate questions\' expected chunks, but not in the index table\'s known chunks. {expected_chunks - known_chunks}')
-        raise ValueError(errmsg)
+logger = logging.getLogger('evaluate_retrieval')
 
 
 def rank_all_chunks(df_questions: pd.DataFrame, vector_store: VectorStore) -> pd.DataFrame:
@@ -135,28 +98,40 @@ def print_summary(df: pd.DataFrame):
     logger.info('Questions whos answer did not land in the top chunks\n' + df_misses.to_string())
 
 
-
-if __name__ == '__main__':
-    set_logging('evaluate', console=True)
-    # ensure chunk ids are valid
-    vector_store = VectorStore.from_file()
-
-    df_questions, df_expected = load_questions()
-    validate_chunk_ids(df_questions, vector_store)
-    df_ranks = rank_all_chunks(df_questions, vector_store)
-    df_retrieval = score_retrieval(df_expected, df_ranks)
+def create_results(
+        df_questions: pd.DataFrame,
+        df_ranks: pd.DataFrame,
+        df_retrieval: pd.DataFrame,
+        vector_store: VectorStore
+) -> pd.DataFrame:
     q_to_top_score = dict(zip(df_ranks['question'], df_ranks['top_score']))
 
-    logging.info(f'{df_questions.shape = }')
     df_results = df_questions[['question', 'type', 'origin']].merge(df_retrieval, on='question', how='left')
     df_results['top_score'] = df_results['question'].map(q_to_top_score)
     df_results['run_at'] = START_TIME.strftime("%Y-%m-%d %H:%M:%S")
     df_results['embed_model'] = EMBED_MODEL
     df_results['n_chunks'] = len(vector_store)
     df_results['index_modified_at'] = pd.to_datetime(INDEX_FILE.stat().st_mtime, unit='s').strftime("%Y-%m-%d %H:%M:%S")
-    logging.info(f'{df_results.shape = }')
+    logger.info(f'{df_results.shape = }')
 
     check_final_validity(df_results)
+    return df_results
+
+
+
+
+if __name__ == '__main__':
+    set_logging('evaluate_retrieval', console=True)
+    vector_store = VectorStore.from_file()
+
+    df_questions, df_expected = load_questions()
+    validate_chunk_ids(df_questions, set(vector_store.df['chunk_id']))
+
+    df_ranks = rank_all_chunks(df_questions, vector_store)
+    df_retrieval = score_retrieval(df_expected, df_ranks)
+
+    logger.info(f'{df_questions.shape = }')
+    df_results = create_results(df_questions, df_ranks, df_retrieval, vector_store)
     print_summary(df_results)
 
     results_dir = EVAL / 'results'

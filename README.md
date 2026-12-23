@@ -12,7 +12,7 @@ A chatbot that answers questions about my work experience with retrieval-augment
 2. - `chatbot.py` loads the index and embeds the question
    - takes the `K_PROMPT` chunks with the highest cosine similarity
    - asks `qwen3:4b-instruct` to answer from those chunks
-3. - `evaluate.py` runs the labelled questions in `eval/questions.csv` through the retrieval step
+3. - `evaluate_retrieval.py` runs the labelled questions in `eval/questions.csv` through the retrieval step
    - scores each question on hit@k, recall@k and the rank of the first expected chunk
 
 ## Code structure
@@ -26,9 +26,9 @@ Each file imports only from files on a lower level:
 | 1 | `embedding.py` | the Ollama calls: `embed_documents`, `embed_query`, `ask_llm` |
 | 2 | `retrieval.py` | `load_index` (the chunks and their vector matrix), `retrieve` |
 | 3 | `generation.py` | the prompt, `answer` |
-| 4 | `indexing.py`, `chatbot.py`, `evaluate.py` | the scripts you run |
+| 4 | `indexing.py`, `chatbot.py`, `evaluate_retrieval.py` | the scripts you run |
 
-The scripts don't import from each other. `chatbot.py` and `evaluate.py` each load the index once with `load_index` and pass it to `retrieve` and `answer`, so `evaluate.py` can also score an index built with other settings.
+The scripts don't import from each other. `chatbot.py` and `evaluate_retrieval.py` each load the index once with `load_index` and pass it to `retrieve` and `answer`, so `evaluate_retrieval.py` can also score an index built with other settings.
 
 ## Data
 
