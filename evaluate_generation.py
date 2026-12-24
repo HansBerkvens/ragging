@@ -11,7 +11,7 @@ from retrieval import VectorStore
 from config import EVAL, QUESTIONS_FILE, ANSWERS_FILE, VERDICTS_FILE, CHAT_MODEL, MODEL_TEMPERATURE, EMBED_MODEL, \
     K_PROMPT
 from embedding import ask_llm
-from generation import answer, build_prompt, PROMPT_HASH
+from generation import build_prompt, PROMPT_HASH, SYSTEM_PROMPT
 from questions import load_questions, validate_chunk_ids
 from util import set_logging
 
@@ -22,7 +22,7 @@ logger = logging.getLogger('evaluate_generation')
 
 
 def make_prompt_id(prompt: str):
-    key = f'{CHAT_MODEL}|{MODEL_TEMPERATURE}|{prompt}'
+    key = f'{CHAT_MODEL}|{MODEL_TEMPERATURE}|{SYSTEM_PROMPT}|{prompt}'
     return hashlib.md5(key.encode()).hexdigest()
 
 
@@ -68,7 +68,7 @@ def answer_prompts(df_prompts) -> pd.DataFrame:
         for row in df_prompts.itertuples(index=False):
             if row.prompt_id not in known_answers:
                 try:
-                    response = ask_llm(row.prompt)
+                    response = ask_llm(row.prompt, SYSTEM_PROMPT)
                 except requests.exceptions.Timeout:
                     continue
                 f.write(json.dumps({"question": row.question, "response": response, "prompt_id": row.prompt_id}, ensure_ascii=False) + "\n")

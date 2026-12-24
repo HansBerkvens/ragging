@@ -47,9 +47,9 @@ def embed_query(txt: str):
     return embed([f'{EMBED_QUERY_PREFIX}{txt}'])[0]
 
 
-def ask_llm(prompt):
+def ask_llm(prompt: str, system_prompt: str) -> str:
     """
-    Runs a prompt through the ollama chat.
+    Runs a prompt through the ollama chat, with ``system_prompt`` as the system message.
     Returns the answer by ollama.
     """
     logger.info(f'{prompt = }')
@@ -58,7 +58,10 @@ def ask_llm(prompt):
         json={
             "model": CHAT_MODEL,
             "stream": False,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": prompt},
+            ],
             "options": {"temperature": MODEL_TEMPERATURE}
         },
         timeout=CHAT_TIMEOUT,
