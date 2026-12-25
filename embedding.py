@@ -2,10 +2,14 @@ import logging
 import requests
 
 import numpy as np
+from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 
-from config import OLLAMA, EMBED_MODEL, CHAT_MODEL, EMBED_TIMEOUT, CHAT_TIMEOUT, BATCH_SIZE, N_EMBEDDING_COLUMNS, EMBED_DOCUMENTS_PREFIX, EMBED_QUERY_PREFIX, MODEL_TEMPERATURE
+from config import (OLLAMA, EMBED_MODEL, CHAT_MODEL, EMBED_TIMEOUT, CHAT_TIMEOUT, BATCH_SIZE,
+                    N_EMBEDDING_COLUMNS, EMBED_DOCUMENTS_PREFIX, EMBED_QUERY_PREFIX, MODEL_TEMPERATURE,
+                    CHAT_PROVIDER, AZURE_ENDPOINT, AZURE_TOKEN_SCOPE)
 
 logger = logging.getLogger('embeddings')
+get_azure_token = get_bearer_token_provider(DefaultAzureCredential(), AZURE_TOKEN_SCOPE)
 
 def embed(txts: list[str]):
     """
@@ -47,7 +51,7 @@ def embed_query(txt: str):
     return embed([f'{EMBED_QUERY_PREFIX}{txt}'])[0]
 
 
-def ask_llm(prompt: str, system_prompt: str) -> str:
+def ask_ollama(prompt: str, system_prompt: str) -> str:
     """
     Runs a prompt through the ollama chat, with ``system_prompt`` as the system message.
     Returns the answer by ollama.
@@ -68,3 +72,41 @@ def ask_llm(prompt: str, system_prompt: str) -> str:
     )
     r.raise_for_status()
     return r.json()["message"]["content"]
+
+
+def ask_azure(prompt: str, system_prompt: str) -> str:
+    """
+    Runs a prompt through the Azure chat, with ``system_prompt`` as the system message.
+    Returns the answer by Azure.
+    """
+    logger.info(f'{prompt = }')
+    r = requests.post(
+        f"{AZURE_ENDPOINT}/chat/completions",
+        headers={"Authorization": f"Bearer {get_azure_token()}"},
+        json={
+            "model": CHAT_MODEL,
+            "temperature": MODEL_TEMPERATURE,
+            "stream": False,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": prompt},
+            ],
+        },
+        timeout=CHAT_TIMEOUT,
+    )
+    if r.ok is False:
+        logger.error(f'function "ask_azure" returned "r.ok=False" with {r.text = }')
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]["content"]
+
+
+CHAT_FUNCTIONS = {'azure': ask_azure, 'ollama': ask_ollama}
+
+
+def ask_llm(prompt: str, system_prompt: str) -> str:
+    """
+    Runs a prompt through the Azure or ollama chat, with ``system_prompt`` as the system message.
+    Returns the answer by Azure or ollama.
+    """
+    return CHAT_FUNCTIONS[CHAT_PROVIDER](prompt, system_prompt)
+

@@ -14,7 +14,15 @@ VERDICTS_FILE = EVAL / 'verdicts.jsonl'
 # LLM and embedding
 OLLAMA = "http://localhost:11434"
 EMBED_MODEL = "nomic-embed-text"
-CHAT_MODEL = "qwen3:4b-instruct"
+OLLAMA_CHAT_MODEL = "qwen3:4b-instruct"
+
+CHAT_PROVIDER = 'azure'
+AZURE_ENDPOINT = "https://ragging-hans-swc.openai.azure.com/openai/v1"
+AZURE_DEPLOYMENT = "gpt-5.4-mini"
+AZURE_TOKEN_SCOPE = "https://cognitiveservices.azure.com/.default"
+CHAT_MODELS = {'azure': AZURE_DEPLOYMENT, 'ollama': OLLAMA_CHAT_MODEL}
+CHAT_MODEL = CHAT_MODELS[CHAT_PROVIDER]
+
 EMBED_TIMEOUT = 60  # seconds; a batch of 16 takes about 3 s on this machine
 CHAT_TIMEOUT = 180  # seconds; a 150-word answer took 40 s, 21 s of it loading the model
 

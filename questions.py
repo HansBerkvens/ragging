@@ -3,11 +3,8 @@ import numpy as np
 import logging
 import argparse
 
-from retrieval import VectorStore
-from config import EVAL, INDEX_FILE, QUESTIONS_FILE
-from generation import answer
-from embedding import EMBED_MODEL
-from util import coerce_list, set_logging
+from config import QUESTIONS_FILE
+from util import coerce_list
 
 K_VALUES = [1, 3, 5]
 START_TIME = pd.Timestamp.now()
